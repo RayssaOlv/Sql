@@ -17,55 +17,148 @@ use  dbAcademico;
 go
 
 CREATE TABLE TipoCurso (
-	id_tipo int PRIMARY KEY IDENTITY(1,1),
-	nome varchar(30)
+	id_tipo int IDENTITY(1,1),
+	nome varchar(30) not null,
+
+	 constraint pk_tipocurso Primary Key (id_tipo),
+	  constraint u_tipocurso_nome UNIQUE (nome)
 );
 go
 
 create table Curso(
-id_curso INT Primary Key Identity(1,1),
+id_curso INT Identity(1,1),
 nome varchar(50) not null,
-sigla varchar(10) not null unique,
+sigla varchar(10) not null,
 id_tipo INT NOT NULL,
+	 constraint pk_curso  Primary Key (id_curso),
+	   constraint u_sigla UNIQUE (sigla),
 constraint fk_curso_tipocurso Foreign Key (id_tipo) references TipoCurso(id_tipo)
 );
 go
 
 CREATE TABLE Professor (
-	prontuario char(8) PRIMARY KEY,
+	prontuario char(8),
 	nome varchar(50) NOT NULL,
 	apelido varchar(50),
-	email varchar(50) UNIQUE NOT NULL,
-	titulacao varchar(20) NOT NULL
+	email varchar(50) NOT NULL,
+	titulacao varchar(20) NOT NULL,
+
+	constraint pk_professor   Primary Key (prontuario),
+	constraint u_professor_email UNIQUE (email)
+
 );
 go
 
 CREATE TABLE Disciplina (
-	id_disciplina int PRIMARY KEY identity(1,1),
+	id_disciplina int identity(1,1),
 	nome varchar(50) NOT NULL,
-	codigo char(10) UNIQUE NOT NULL,
+	codigo char(10) NOT NULL,
 	id_curso INT not null,
-	CONSTRAINT fk_Disciplina_Curso FOREIGN KEY (id_curso) REFERENCES Curso(id_curso)
+		prontuario_professor char(8) NOT NULL,
+
+
+	constraint pk_disciplina Primary Key (id_disciplina),
+	constraint u_disciplina_codigo UNIQUE (codigo),
+
+	constraint fk_disciplina_curso 
+		Foreign Key (id_curso) references Curso(id_curso),
+
+	constraint fk_disciplina_professor 
+		Foreign Key (prontuario_professor) references Professor(prontuario)
 );
+go
+
+CREATE TABLE Cidade (
+    id_cidade INT IDENTITY(1,1),
+    nome VARCHAR(30)  NOT NULL,
+
+	 constraint pk_cidade Primary Key (id_cidade),
+	     constraint u_cidade_nome UNIQUE (nome)
+
+);
+go
+
+INSERT INTO Cidade (nome) VALUES
+('Santos'),
+('São Vicente'),
+('Guarujá'),
+('Praia Grande'),
+('Cubatão'),
+('Bertioga'),
+('Mongaguá'),
+('Itanhaém'),
+('Peruíbe');
+
 go
 
 create table Aluno(
-prontuario char(8) Primary Key,
+prontuario char(8),
 nome varchar(50) not null,
-cpf char(12) not null unique,
+cpf char(12) not null,
 cidade varchar(30),
 dt_nasc date not null,
 email varchar(100) not null unique,
-constraint ck_idade Check(datediff(year,dt_nasc,getdate()) >= 14)
+    constraint pk_aluno Primary Key (prontuario),
+    constraint u_aluno_cpf UNIQUE (cpf),
+    constraint u_aluno_email UNIQUE (email),
+constraint ck_dt_nasc Check(dt_nasc <= dateadd(year,-14,getdate())),
+    constraint fk_aluno_cidade Foreign Key (cidade) references Cidade(nome)
 );
 go
 
+alter table Aluno
+add constraint  df_aluno_cidade 
+DEFAULT 'Cubatão' FOR cidade;
+go
+
 create table Turma(
-id_turma INT Primary Key identity(1,1),
+id_turma INT identity(1,1),
 nome varchar(10) not null,
 id_curso INT not null,
+    constraint pk_turma Primary Key (id_turma),
 constraint fk_turma_curso Foreign Key (id_curso) references Curso(id_curso)
 );
+go
+
+create table  Matricula (
+    id_matricula  INT identity(1,1),
+    prontuario char(8) NOT NULL,
+    id_curso INT NOT NULL,
+
+	    constraint pk_matricula Primary Key (id_matricula),
+
+
+    constraint fk_matricula_aluno 
+        Foreign Key (prontuario) references Aluno(prontuario),
+
+    constraint fk_matricula_curso 
+        Foreign Key (id_curso) references Curso(id_curso)
+);
+
+create table  Turma_Disciplina (
+    id_turma INT,
+    id_disciplina INT,
+
+    constraint pk_turmadisciplina  Primary Key  (id_turma, id_disciplina),
+
+    constraint fk_turmadisciplina_turma  
+         Foreign Key (id_turma) references Turma(id_turma),
+
+    constraint fk_turmadisciplina_disciplina  
+         Foreign Key (id_disciplina) references Disciplina(id_disciplina)
+);
+go
+
+create table  Aluno_Turma (
+    prontuario char(8),
+    id_turma INT,
+
+    constraint pk_alunoturma Primary Key (prontuario, id_turma),
+
+    constraint fk_alunoturma_aluno   Foreign Key (prontuario) references Aluno(prontuario),
+    constraint fk_alunoturma_turma   Foreign Key(id_turma) references Turma(id_turma)
+);
+
 go
 
 INSERT INTO Aluno (prontuario, nome, cpf, cidade, dt_nasc, email) VALUES
@@ -171,102 +264,233 @@ INSERT INTO Aluno (prontuario, nome, cpf, cidade, dt_nasc, email) VALUES
 ('ALU00100', 'Zico Junior', '123456789012', 'Santos', '2004-09-05', 'zicojr@email.com');
 go
 
-alter table Aluno add constraint df_Aluno_Cidade default 'Cubatão' for Cidade;
-go
+
 
 insert into TipoCurso (nome) values ('Técnico'), ('Superior');
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Técnico de Informática','CTII',(select id_tipo from TipoCurso where nome = 'Técnico'));
+insert into Curso (nome, sigla, id_tipo) values
+('Técnico de Informática','CTII',(select id_tipo from TipoCurso where nome='Técnico')),
+('Técnico em Eventos','CTIE',(select id_tipo from TipoCurso where nome='Técnico')),
+('Análise e Desenvolvimento de Sistemas','ADS',(select id_tipo from TipoCurso where nome='Superior')),
+('Engenharia de Controle e Automação','ECA',(select id_tipo from TipoCurso where nome='Superior')),
+('Técnico em Automação Industrial','CTA',(select id_tipo from TipoCurso where nome='Técnico')),
+('Tecnologia em Automação Industrial','CSA',(select id_tipo from TipoCurso where nome='Superior')),
+('Bacharelado em Turismo','TUR',(select id_tipo from TipoCurso where nome='Superior')),
+('Licenciatura em Letras','LET',(select id_tipo from TipoCurso where nome='Superior'))
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Técnico em Eventos','CTIE',(select id_tipo from TipoCurso where nome = 'Técnico'));
-
+insert into Professor values
+('CB000001','Jair Coletto','Coletto','coletto@ifsp.com','Mestre'),
+('CB000002','Marco Aurélio','Marco','maurelio@ifsp.com','Doutor'),
+('CB000003','Antônio Mendes','Antônio','antonio@ifsp.com','Especialista'),
+('CB000004','Wellington Tuler','Tuler','tulermoraes@ifsp.com','Mestre'),
+('CB000005','Matilde Quintairos','Matilde','matilde@ifsp.com','Mestre');
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Análise em Densevolvimento de Sistemas','ADS',(select id_tipo from TipoCurso where nome = 'Superior'));
-
+insert into Disciplina (nome,codigo,id_curso,prontuario_professor) values
+('Banco de Dados 2','BDD2',(select id_curso from Curso where sigla='ADS'),'CB000001'),
+('Engenharia de Software','ENGS',(select id_curso from Curso where sigla='ADS'),'CB000002'),
+('Estrutura de Dados','EDD1',(select id_curso from Curso where sigla='ADS'),'CB000003'),
+('Linguagem de Programação 1','LPR1',(select id_curso from Curso where sigla='ADS'),'CB000004'),
+('Sistemas Operacionais','SIOP',(select id_curso from Curso where sigla='ADS'),'CB000005');
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Engenharia de Controle e Automação','ECA',(select id_tipo from TipoCurso where nome = 'Superior'));
-
+insert into Turma (nome,id_curso) values
+('ADS371',(select id_curso from Curso where sigla='ADS')),
+('ADS171',(select id_curso from Curso where sigla='ADS')),
+('ADS571',(select id_curso from Curso where sigla='ADS'));
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Técnico em Automação Industrial','CTA',(select id_tipo from TipoCurso where nome = 'Técnico'));
-
+INSERT INTO Turma_Disciplina
+SELECT t.id_turma, d.id_disciplina
+FROM Turma t, Disciplina d
+WHERE t.id_curso = d.id_curso;
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Tecnologia em Automação Industrial','CSA',(select id_tipo from TipoCurso where nome = 'Superior'));
-
+INSERT INTO Matricula (prontuario,id_curso)
+SELECT prontuario,(SELECT id_curso FROM Curso WHERE sigla='ADS')
+FROM Aluno;
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Bacharelado em Turismo','TUR',(select id_tipo from TipoCurso where nome = 'Superior'));
-
-
+INSERT INTO Aluno_Turma VALUES
+('ALU00001',1),
+('ALU00002',2),
+('ALU00003',3),
+('ALU00004',1),
+('ALU00005',2),
+('ALU00006',3),
+('ALU00007',1),
+('ALU00008',2),
+('ALU00009',3),
+('ALU00010',1),
+('ALU00011',2),
+('ALU00012',3),
+('ALU00013',1),
+('ALU00014',2),
+('ALU00015',3),
+('ALU00016',1),
+('ALU00017',2),
+('ALU00018',3),
+('ALU00019',1),
+('ALU00020',2),
+('ALU00021',3),
+('ALU00022',1),
+('ALU00023',2),
+('ALU00024',3),
+('ALU00025',1),
+('ALU00026',2),
+('ALU00027',3),
+('ALU00028',1),
+('ALU00029',2),
+('ALU00030',3),
+('ALU00031',1),
+('ALU00032',2),
+('ALU00033',3),
+('ALU00034',1),
+('ALU00035',2),
+('ALU00036',3),
+('ALU00037',1),
+('ALU00038',2),
+('ALU00039',3),
+('ALU00040',1),
+('ALU00041',2),
+('ALU00042',3),
+('ALU00043',1),
+('ALU00044',2),
+('ALU00045',3),
+('ALU00046',1),
+('ALU00047',2),
+('ALU00048',3),
+('ALU00049',1),
+('ALU00050',2),
+('ALU00051',3),
+('ALU00052',1),
+('ALU00053',2),
+('ALU00054',3),
+('ALU00055',1),
+('ALU00056',2),
+('ALU00057',3),
+('ALU00058',1),
+('ALU00059',2),
+('ALU00060',3),
+('ALU00061',1),
+('ALU00062',2),
+('ALU00063',3),
+('ALU00064',1),
+('ALU00065',2),
+('ALU00066',3),
+('ALU00067',1),
+('ALU00068',2),
+('ALU00069',3),
+('ALU00070',1),
+('ALU00071',2),
+('ALU00072',3),
+('ALU00073',1),
+('ALU00074',2),
+('ALU00075',3),
+('ALU00076',1),
+('ALU00077',2),
+('ALU00078',3),
+('ALU00079',1),
+('ALU00080',2),
+('ALU00081',3),
+('ALU00082',1),
+('ALU00083',2),
+('ALU00084',3),
+('ALU00085',1),
+('ALU00086',2),
+('ALU00087',3),
+('ALU00088',1),
+('ALU00089',2),
+('ALU00090',3),
+('ALU00091',1),
+('ALU00092',2),
+('ALU00093',3),
+('ALU00094',1),
+('ALU00095',2),
+('ALU00096',3),
+('ALU00097',1),
+('ALU00098',2),
+('ALU00099',3),
+('ALU00100',1);
 go
 
-insert into Curso (nome, sigla, id_tipo) values ('Licenciatura em Letras','LET',(select id_tipo from TipoCurso where nome = 'Superior'));
+--Curso e Tipo de Curso
+SELECT 
+    c.id_curso,
+    c.nome AS curso,
+    c.sigla,
+    tc.nome AS tipo_curso
+FROM Curso c
+JOIN TipoCurso tc ON tc.id_tipo = c.id_tipo;
 
-go
+--Disciplina e Professor
+SELECT 
+    d.nome AS disciplina,
+    d.codigo,
+    c.nome AS curso,
+    p.nome AS professor
+FROM Disciplina d
+JOIN Curso c ON c.id_curso = d.id_curso
+JOIN Professor p ON p.prontuario = d.prontuario_professor;
 
-insert into Curso (nome, sigla, id_tipo) values ('Licenciatura em Matemática','LMA',(select id_tipo from TipoCurso where nome = 'Superior'));
+--Turmas com Cursos
+SELECT 
+    t.nome AS turma,
+    c.nome AS curso
+FROM Turma t
+JOIN Curso c ON c.id_curso = t.id_curso;
 
-go
+--Disciplinas por Turma
+SELECT 
+    t.nome AS turma,
+    d.nome AS disciplina
+FROM Turma_Disciplina td
+JOIN Turma t ON t.id_turma = td.id_turma
+JOIN Disciplina d ON d.id_disciplina = td.id_disciplina
+ORDER BY t.nome;
 
-insert into Professor (prontuario, nome, apelido, email, titulacao) values ('CB000001','Jair Coletto','Coletto', 'coletto@ifsp.com', 'Mestre');
+--Alunos por Turma
+SELECT 
+    a.nome AS aluno,
+    t.nome AS turma
+FROM Aluno_Turma at
+JOIN Aluno a ON a.prontuario = at.prontuario
+JOIN Turma t ON t.id_turma = at.id_turma
+ORDER BY t.nome;
 
-go
+--Aluno por Curso
+SELECT 
+    a.nome AS aluno,
+    c.nome AS curso
+FROM Matricula m
+JOIN Aluno a ON a.prontuario = m.prontuario
+JOIN Curso c ON c.id_curso = m.id_curso;
 
-insert into Professor (prontuario, nome, apelido, email, titulacao) values ('CB000002','Marco Aurélio','Marco', 'maurelio@ifsp.com', 'Doutor');
+--Professores e Disciplinas
+SELECT 
+    p.nome AS professor,
+    d.nome AS disciplina
+FROM Professor p
+JOIN Disciplina d ON d.prontuario_professor = p.prontuario;
 
-go
 
-insert into Professor (prontuario, nome, apelido, email, titulacao) values ('CB000003','Antônio Mendes','Antônio', 'antonio@ifsp.com', 'Especialista');
+--Relatório Completo
+SELECT 
+    a.nome AS aluno,
+    t.nome AS turma,
+    c.nome AS curso
+FROM Aluno_Turma at
+JOIN Aluno a ON a.prontuario = at.prontuario
+JOIN Turma t ON t.id_turma = at.id_turma
+JOIN Curso c ON c.id_curso = t.id_curso;
 
-go
+/*USE master
+GO
 
-insert into Professor (prontuario, nome, apelido, email, titulacao) values ('CB000004','Wellington Tuler', 'Tuler', 'tulermoraes@ifsp.com', 'Mestre');
+ALTER DATABASE dbAcademico SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+GO
 
-go
-
-insert into Professor (prontuario, nome, apelido, email, titulacao) values ('CB000005','Matilde Quintairos', 'Matilde', 'matilde@ifsp.com', 'Mestre');
-
-go
-
-insert into Disciplina (nome, codigo, id_curso) values ('Banco de Dados 2','BDD2',(select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Disciplina (nome, codigo, id_curso) values ('Engenharia de Software','ENGS',(select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Disciplina (nome, codigo, id_curso) values ('Estrutura de Dados','EDD1',(select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Disciplina (nome, codigo, id_curso) values ('Linguagem de Programação 1','LPR1',(select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Disciplina (nome, codigo, id_curso) values ('Sistemas Operacionais','SIOP',(select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Turma (nome, id_curso) values ('ADS371', (select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Turma (nome, id_curso) values ('ADS171', (select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-insert into Turma (nome, id_curso) values ('ADS571', (select id_curso from Curso where sigla = 'ADS'));
-
-go
-
-select * from Aluno;
-
---use master;
---Drop database dbAcademico;
-
+DROP DATABASE dbAcademico;
+GO*/
