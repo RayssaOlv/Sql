@@ -3,6 +3,11 @@ go
 Use TpStored
 go
 
+
+-- Dupla:
+--Jo√£o Vitor Lima Veceslau
+--Rayssa Silva de Oliveira
+
 create table cursos
 (id_curso int identity not null,
  nome_curso varchar(100) not null,
@@ -14,43 +19,43 @@ create table cursos
 
  INSERT INTO cursos (nome_curso, descricao, valor, max_parcelas) VALUES
 ('Desenvolvimento Web com HTML, CSS e JavaScript',
- 'Curso voltado ao desenvolvimento de p·ginas e sistemas web responsivos.',
+ 'Curso voltado ao desenvolvimento de p√°ginas e sistemas web responsivos.',
  1200.00, 6),
 
-('ProgramaÁ„o em C#',
- 'Curso de programaÁ„o orientada a objetos utilizando a linguagem C# e .NET.',
+('Programa√ß√£o em C#',
+ 'Curso de programa√ß√£o orientada a objetos utilizando a linguagem C# e .NET.',
  1800.00, 8),
 
 ('Banco de Dados com SQL Server',
- 'Modelagem, criaÁ„o e manipulaÁ„o de bancos de dados no MS SQL Server.',
+ 'Modelagem, cria√ß√£o e manipula√ß√£o de bancos de dados no MS SQL Server.',
  1500.00, 6),
 
 ('Desenvolvimento Mobile Android',
- 'CriaÁ„o de aplicativos Android utilizando Kotlin e Android Studio.',
+ 'Cria√ß√£o de aplicativos Android utilizando Kotlin e Android Studio.',
  2200.00, 10),
 
 ('Redes de Computadores',
- 'Fundamentos de redes, protocolos, cabeamento e configuraÁ„o de dispositivos.',
+ 'Fundamentos de redes, protocolos, cabeamento e configura√ß√£o de dispositivos.',
  1400.00, 5),
 
-('SeguranÁa da InformaÁ„o',
- 'PrincÌpios de seguranÁa digital, criptografia e proteÁ„o de sistemas.',
+('Seguran√ßa da Informa√ß√£o',
+ 'Princ√≠pios de seguran√ßa digital, criptografia e prote√ß√£o de sistemas.',
  2100.00, 8),
 
-('Python para CiÍncia de Dados',
- 'Curso de programaÁ„o Python aplicado ‡ an·lise e manipulaÁ„o de dados.',
+('Python para Ci√™ncia de Dados',
+ 'Curso de programa√ß√£o Python aplicado √† an√°lise e manipula√ß√£o de dados.',
  2500.00, 10),
 
-('InteligÍncia Artificial e Machine Learning',
- 'IntroduÁ„o aos conceitos de IA, aprendizado de m·quina e aplicaÁıes pr·ticas.',
+('Intelig√™ncia Artificial e Machine Learning',
+ 'Introdu√ß√£o aos conceitos de IA, aprendizado de m√°quina e aplica√ß√µes pr√°ticas.',
  3200.00, 12),
 
-('AdministraÁ„o de Sistemas Linux',
- 'InstalaÁ„o, configuraÁ„o e administraÁ„o de servidores Linux.',
+('Administra√ß√£o de Sistemas Linux',
+ 'Instala√ß√£o, configura√ß√£o e administra√ß√£o de servidores Linux.',
  1700.00, 6),
 
 ('Desenvolvimento de Jogos Digitais',
- 'CriaÁ„o de jogos digitais utilizando motores gr·ficos e lÛgica de programaÁ„o.',
+ 'Cria√ß√£o de jogos digitais utilizando motores gr√°ficos e l√≥gica de programa√ß√£o.',
  2800.00, 12);
 
 go
@@ -86,9 +91,6 @@ create table mensalidades
 go
 
 
--- Dupla:
---Jo„o Vitor Lima Veceslau
---Rayssa Silva de Oliveira
 
 CREATE PROCEDURE sp_InsereMatricula
     @id_matricula INT,
@@ -102,7 +104,7 @@ CREATE PROCEDURE sp_InsereMatricula
 AS
 BEGIN
 
-    -- Vari·veis
+    -- Vari√°veis
     DECLARE @max_parcelas_curso INT;
     DECLARE @valor_curso DECIMAL(7,2);
     DECLARE @parcelas_final INT;
@@ -114,10 +116,10 @@ BEGIN
     --  Limpeza do CPF 
     SET @cpf_limpo = REPLACE(REPLACE(REPLACE(@cpf, '.', ''), '-', ''), ' ', '');
 
-    --  Validar se o CPF j· existe
+    --  Validar se o CPF j√° existe
     IF EXISTS (SELECT 1 FROM Matricula WHERE cpf = @cpf_limpo)
     BEGIN
-         PRINT 'CPF j· cadastrado em outra matricula';
+         PRINT 'CPF j√° cadastrado em outra matricula';
         RETURN;
     END
 
@@ -126,13 +128,13 @@ BEGIN
 
     IF @valor_curso IS NULL
     BEGIN
-        PRINT 'Curso n„o encontrado';
+        PRINT 'Curso n√£o encontrado';
         RETURN;
     END
 
     SET @max_parcelas_curso = CASE 
 		WHEN @id_curso IN (1, 3, 9) THEN 6  -- Dev Web, SQL Server, Linux
-		WHEN @id_curso IN (2, 6)    THEN 8  -- C#, SeguranÁa
+		WHEN @id_curso IN (2, 6)    THEN 8  -- C#, Seguran√ßa
 		WHEN @id_curso IN (4, 7)    THEN 10 -- Mobile, Python
 		WHEN @id_curso IN (8, 10)   THEN 12 -- IA, Jogos
 		WHEN @id_curso = 5          THEN 5  -- Redes
@@ -150,7 +152,7 @@ BEGIN
                             ELSE @parcelas
                           END;
 
-    --  Ajustar o gÍnero 
+    --  Ajustar o g√™nero 
     SET @genero = UPPER(@genero);
     IF @genero NOT IN ('M', 'F', 'O','N')
     BEGIN
@@ -180,7 +182,7 @@ BEGIN
     --  Calcular valor da parcela para as mensalidades
     SET @valor_parcela = @valor_curso / @parcelas_final;
 
-    --  GeraÁ„o das Mensalidades
+    --  Gera√ß√£o das Mensalidades
     WHILE @i <= @parcelas_final
     BEGIN
         SET @dt_vencimento = DATEADD(month, @i - 1, GETDATE()); -- Vencimento a partir da data atual
@@ -199,7 +201,7 @@ GO
 sp_InsereMatricula @id_matricula = 2, @cpf = '555.666.777-88', @nome = 'VENCY', @genero = 'M', @email = 'vency@EMAIL.COM', @id_curso = 2, @parcelas = 5, @status = 8;
 
 GO
-sp_InsereMatricula @id_matricula = 3, @cpf = '99988877766', @nome = 'Jonas Jo„o Vitor', @genero = 'O', @email = 'jonas@email.com', @id_curso = 3, @parcelas = -5, @status = NULL;
+sp_InsereMatricula @id_matricula = 3, @cpf = '99988877766', @nome = 'Jonas Jo√£o Vitor', @genero = 'O', @email = 'jonas@email.com', @id_curso = 3, @parcelas = -5, @status = NULL;
 -- Teste
 select * from Matricula
 select * from mensalidades
@@ -212,12 +214,12 @@ CREATE PROCEDURE sp_CancelaMatricula
 AS
 BEGIN
 
-    -- Atualizar o status da matrÌcula para 0 (cancelada)
+    -- Atualizar o status da matr√≠cula para 0 (cancelada)
     UPDATE Matricula
     SET status = 0
     WHERE id_matricula = @id_matricula;
 
-    -- Atualizar o status das mensalidades n„o pagas para 0 (cancelada)
+    -- Atualizar o status das mensalidades n√£o pagas para 0 (cancelada)
     UPDATE mensalidades
     SET status = 0
     WHERE id_matricula = @id_matricula
